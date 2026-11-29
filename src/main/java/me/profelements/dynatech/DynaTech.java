@@ -53,7 +53,7 @@ public class DynaTech extends JavaPlugin implements SlimefunAddon {
     @Override
     public void onEnable() {
         setInstance(this);
-        getLogger().info("Keeping the gears turning! | Original DynaTech by ProfElements | Maintained by wickidcow");
+        getLogger().info("✦ ⚙ Loading DynaTech... ✦ | Original DynaTech by ProfElements | Maintained by wickidcow");
         getLogger().info("Report issues: " + getBugTrackerURL());
         rRegistry = RecipeRegistry.init();
         lRegistry = LiquidRegistry.init();
