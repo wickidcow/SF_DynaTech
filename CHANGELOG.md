@@ -1,3 +1,9 @@
+# 1.1.05
+
+- Include the maintained decorative startup notice and original author credit.
+- Retain wireless transfer conservation, restart verification, Doctor migration safeguards and immutable release policy.
+- No intentional gameplay or data changes.
+
 # 1.1.04
 
 ## Fixes

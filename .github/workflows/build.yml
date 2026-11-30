@@ -21,8 +21,8 @@ permissions:
   contents: write
 
 env:
-  LEGACY_VERSION: "1.1.04"
-  OUTPUT_NAME: "SF_DynaTech1.1.04.jar"
+  LEGACY_VERSION: "1.1.05"
+  OUTPUT_NAME: "SF_DynaTech1.1.05.jar"
 
 jobs:
   build:
@@ -66,7 +66,7 @@ jobs:
           set -euo pipefail
           grep -Fq '<paper.version>1.21.11-R0.1-SNAPSHOT</paper.version>' pom.xml
           grep -Fq '<maven.compiler.release>21</maven.compiler.release>' pom.xml
-          grep -Fq '<version>1.1.04</version>' pom.xml
+          grep -Fq '<version>1.1.05</version>' pom.xml
           grep -Fq '<finalName>SF_DynaTech${project.version}</finalName>' pom.xml
           grep -Fq "api-version: '1.21'" src/main/resources/plugin.yml
 
@@ -156,7 +156,7 @@ jobs:
           unzip -p "dist/${OUTPUT_NAME}" plugin.yml | grep -Fq "version: ${LEGACY_VERSION}"
           python3 - <<'PY'
           import pathlib, struct, zipfile
-          jar = pathlib.Path('dist') / 'SF_DynaTech1.1.04.jar'
+          jar = pathlib.Path('dist') / 'SF_DynaTech1.1.05.jar'
           max_major = 0
           with zipfile.ZipFile(jar) as zf:
               for name in zf.namelist():
@@ -191,7 +191,7 @@ jobs:
           TAG="v${LEGACY_VERSION}"
           JAR="dist/${OUTPUT_NAME}"
           test -s "$JAR"
-          NOTES="DynaTech 1.1.04 revalidates current Wireless Item Input/Output menus and linked locations before server-thread transfers. Transfers retain unaccepted source items, mark both changed menus for saving, and charge energy only when items move. Existing item IDs, metadata, linked-location format, slot order, whole-stack admission and normal eight-energy endpoint costs are preserved. The same release JAR is checked on three pinned Paper runtimes with transfer and restart tests. Minecraft 1.21.11 and Java 21 remain the runtime floor."
+          NOTES="DynaTech 1.1.05 adds the maintained decorative startup notice and retains the wireless transfer safety improvements from 1.1.04. Wireless Item Input/Output menus and linked locations are revalidated before server-thread transfers. Transfers retain unaccepted source items, mark both changed menus for saving, and charge energy only when items move. Existing item IDs, metadata, linked-location format, slot order, whole-stack admission and normal eight-energy endpoint costs are preserved. The same release JAR is checked on three pinned Paper runtimes with transfer and restart tests. Minecraft 1.21.11 and Java 21 remain the runtime floor."
           refuse_existing() {
             local endpoint="$1"
             if gh api "$endpoint" > "$RUNNER_TEMP/release-probe.json" 2> "$RUNNER_TEMP/release-probe.err"; then
