@@ -9,6 +9,7 @@ from pathlib import Path
 import unittest
 
 from scripts.runtime.prepare_wireless_probe_inputs import validate_pins
+from scripts.test_immutable_release_policy import verify as verify_release_policy
 
 ROOT = Path(__file__).resolve().parents[2]
 PINS = ROOT / "scripts/runtime/wireless_probe_inputs.json"
@@ -91,7 +92,7 @@ class StablePaperNativePinTest(unittest.TestCase):
                       workflow)
         self.assertIn("scripts/runtime/run_wireless_transfer_probe.py", workflow)
         self.assertIn("--expect', 'fixed'", workflow)
-        self.assertIn("if: github.event_name == 'workflow_dispatch'", workflow)
+        verify_release_policy(workflow)
         self.assertNotIn("gh release upload", workflow)
 
 

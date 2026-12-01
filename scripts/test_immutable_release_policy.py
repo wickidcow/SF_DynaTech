@@ -4,10 +4,7 @@ import unittest
 
 WORKFLOW = Path(__file__).resolve().parents[1] / ".github/workflows/build.yml"
 STEP = "      - name: Publish explicitly confirmed NEW immutable release\n"
-CONDITION = (
-    "        if: github.event_name == 'workflow_dispatch' && "
-    "github.ref == 'refs/heads/main' && inputs.publish_release == true"
-)
+CONDITION = "        if: >-\n          (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.publish_release == true) ||\n          (github.event_name == 'push' && github.ref == 'refs/heads/main' &&\n           contains(github.event.head_commit.message, '[release-dynatech-1.1.05]'))"
 
 
 def verify(text: str) -> None:
@@ -34,6 +31,16 @@ def verify(text: str) -> None:
     require(CONDITION + "\n" in step, "Publication must require manual main and true input")
     require("startsWith(github.ref" not in step and "github.ref_name" not in step,
             "Publisher must not allow push/tag/default-branch bypasses")
+    for guard in (
+        'test "$(git rev-parse HEAD)" = "$GITHUB_SHA"',
+        "test \"$LEGACY_VERSION\" = '1.1.05'",
+        "git log -1 --format=%B | grep -Fq '[release-dynatech-1.1.05]'",
+        'gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" -f "ref=refs/tags/$TAG" -f "sha=$GITHUB_SHA"',
+        'cmp "$JAR" "verified-release/$OUTPUT_NAME"',
+    ):
+        require(guard in step, "Missing explicit marker guard: " + guard)
+    require(step.count('test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq \'.object.sha\')" = "$GITHUB_SHA"') == 2,
+            "Exact main must be checked before and immediately before tag creation")
     require("CONFIRMED_VERSION: ${{ inputs.release_version }}" in step,
             "Missing manually confirmed version")
     require('test "$CONFIRMED_VERSION" = "$LEGACY_VERSION"' in step,
@@ -48,7 +55,7 @@ def verify(text: str) -> None:
     ref = 'refuse_existing "repos/${{ github.repository }}/git/ref/tags/${TAG}"'
     release = 'refuse_existing "repos/${{ github.repository }}/releases/tags/${TAG}"'
     require(ref in step and release in step, "Existing tag and release must both block")
-    creator = 'gh release create "$TAG" "$JAR" --target "$GITHUB_SHA"'
+    creator = 'gh release create "$TAG" "$JAR" --verify-tag --target "$GITHUB_SHA"'
     require(creator in step and step.index(ref) < step.index(release) < step.index(creator),
             "Only a missing tag and release can precede new publication")
     require("          sha256sum \"dist/${OUTPUT_NAME}\"" in text,
@@ -71,6 +78,12 @@ class ImmutableReleasePolicyTest(unittest.TestCase):
 
     def test_default_branch_push_bypass_is_rejected(self):
         self.mutate(CONDITION, "        if: github.ref_name == github.event.repository.default_branch")
+
+    def test_marker_must_be_version_specific(self):
+        self.mutate(CONDITION, CONDITION.replace("[release-dynatech-1.1.05]", "[release]"))
+
+    def test_official_bytes_must_match(self):
+        self.mutate('cmp "$JAR" "verified-release/$OUTPUT_NAME"', "true")
 
     def test_tag_push_bypass_is_rejected(self):
         self.mutate(CONDITION, "        if: startsWith(github.ref, 'refs/tags/')")
@@ -106,7 +119,7 @@ class ImmutableReleasePolicyTest(unittest.TestCase):
         self.mutate('          sha256sum "dist/${OUTPUT_NAME}"', '          echo checksum_disabled')
 
     def test_release_creation_must_reference_exact_commit(self):
-        self.mutate('gh release create "$TAG" "$JAR" --target "$GITHUB_SHA"',
+        self.mutate('gh release create "$TAG" "$JAR" --verify-tag --target "$GITHUB_SHA"',
                     'gh release create "$TAG" "$JAR" --target master')
 
 

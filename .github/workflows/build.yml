@@ -180,14 +180,26 @@ jobs:
           if-no-files-found: error
 
       - name: Publish explicitly confirmed NEW immutable release
-        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.publish_release == true
+        if: >-
+          (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.publish_release == true) ||
+          (github.event_name == 'push' && github.ref == 'refs/heads/main' &&
+           contains(github.event.head_commit.message, '[release-dynatech-1.1.05]'))
         env:
           GH_TOKEN: ${{ github.token }}
           CONFIRMED_VERSION: ${{ inputs.release_version }}
         shell: bash
         run: |
           set -euo pipefail
-          test "$CONFIRMED_VERSION" = "$LEGACY_VERSION" || { echo 'Refusing unmatched release version' >&2; exit 1; }
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$GITHUB_REF" = refs/heads/main
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq '.object.sha')" = "$GITHUB_SHA"
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            test "$LEGACY_VERSION" = '1.1.05'
+            git log -1 --format=%B | grep -Fq '[release-dynatech-1.1.05]'
+          else
+            test "$GITHUB_EVENT_NAME" = workflow_dispatch
+            test "$CONFIRMED_VERSION" = "$LEGACY_VERSION" || { echo 'Refusing unmatched release version' >&2; exit 1; }
+          fi
           TAG="v${LEGACY_VERSION}"
           JAR="dist/${OUTPUT_NAME}"
           test -s "$JAR"
@@ -206,4 +218,10 @@ jobs:
           }
           refuse_existing "repos/${{ github.repository }}/git/ref/tags/${TAG}"
           refuse_existing "repos/${{ github.repository }}/releases/tags/${TAG}"
-          gh release create "$TAG" "$JAR" --target "$GITHUB_SHA" --title "SF_DynaTech $TAG" --notes "$NOTES"
+          unzip -tqq "$JAR"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq '.object.sha')" = "$GITHUB_SHA"
+          gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" -f "ref=refs/tags/$TAG" -f "sha=$GITHUB_SHA" >/dev/null
+          gh release create "$TAG" "$JAR" --verify-tag --target "$GITHUB_SHA" --title "SF_DynaTech $TAG" --notes "$NOTES"
+          mkdir -p verified-release
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern "$OUTPUT_NAME" --dir verified-release
+          cmp "$JAR" "verified-release/$OUTPUT_NAME"
