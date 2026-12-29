@@ -23,6 +23,7 @@ import io.github.thebusybiscuit.slimefun4.api.items.virtual.VirtualItemHandler;
 import io.github.thebusybiscuit.slimefun4.api.recipes.RecipeType;
 import io.github.thebusybiscuit.slimefun4.core.attributes.EnergyNetComponent;
 import io.github.thebusybiscuit.slimefun4.core.attributes.NotConfigurable;
+import io.github.thebusybiscuit.slimefun4.core.multiblocks.MultiBlockMachine;
 import io.github.thebusybiscuit.slimefun4.implementation.Slimefun;
 import io.github.thebusybiscuit.slimefun4.libraries.dough.inventory.InvUtils;
 import java.io.IOException;
@@ -123,6 +124,35 @@ public final class WirelessItemTransferProbe extends JavaPlugin {
         return true;
     }
 
+    // The guide and the table have separate registrations. Check every matching
+    // grid so the upgrade cannot silently consume two chambers and return one.
+    static void verifyEndGrowthChambers() {
+        SlimefunItem base = Objects.requireNonNull(SlimefunItem.getById("DYNATECH_END_GROWTH_CHAMBER"));
+        SlimefunItem upgrade = Objects.requireNonNull(SlimefunItem.getById("DYNATECH_END_GROWTH_CHAMBER_MARK_2"));
+        var table = (MultiBlockMachine) RecipeType.ENHANCED_CRAFTING_TABLE.getMachine();
+        var grids = RecipeType.getRecipeInputList(table);
+        for (SlimefunItem item : List.of(base, upgrade)) {
+            ItemStack[] recipe = item.getRecipe();
+            long chambers = Arrays.stream(recipe)
+                    .filter(stack -> stack != null && SlimefunItem.getByItem(stack) == base)
+                    .mapToInt(ItemStack::getAmount).sum();
+            if (chambers != (item == base ? 0 : 2)) {
+                throw new AssertionError("Wrong End Growth Chamber cost for " + item.getId());
+            }
+
+            boolean registered = false;
+            for (ItemStack[] grid : grids) {
+                if (!Arrays.equals(grid, recipe)) continue;
+                registered = true;
+                ItemStack result = RecipeType.getRecipeOutputList(table, grid);
+                if (SlimefunItem.getByItem(result) != item || result.getAmount() != 1) {
+                    throw new AssertionError("Conflicting Enhanced Crafting Table output for " + item.getId());
+                }
+            }
+            if (!registered) throw new AssertionError("Missing table recipe for " + item.getId());
+        }
+    }
+
     private CompletableFuture<Void> runChecks() {
         List<Scenario> cases = List.of(
                 new Scenario("normal-empty-output", () -> normal(false, false)),
@@ -150,7 +180,10 @@ public final class WirelessItemTransferProbe extends JavaPlugin {
                 new Scenario("malformed-link", () -> invalidLink(true)),
                 new Scenario("insertion-denied", () -> virtualInsertion(false)),
                 new Scenario("insertion-remainder", () -> virtualInsertion(true)));
-        CompletableFuture<Void> chain = CompletableFuture.completedFuture(null);
+        CompletableFuture<Void> chain = owner(() -> {
+            verifyEndGrowthChambers();
+            return (Void) null;
+        });
         for (Scenario scenario : cases) {
             chain = chain.thenCompose(ignored -> ownerCompose(scenario.body))
                     .thenCompose(check -> owner(() -> {
