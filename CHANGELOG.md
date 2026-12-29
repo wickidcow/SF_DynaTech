@@ -1,3 +1,8 @@
+# 1.1.06
+
+- Restore the original End Growth Chamber recipe in the table registry. The guide and registry now use one definition.
+- Preserve the MK2 cost of two base chambers and check both outputs on a live server before the wireless tests.
+
 # 1.1.05
 
 - Include the maintained decorative startup notice and original author credit.

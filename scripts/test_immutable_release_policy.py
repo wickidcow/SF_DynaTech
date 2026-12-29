@@ -4,7 +4,7 @@ import unittest
 
 WORKFLOW = Path(__file__).resolve().parents[1] / ".github/workflows/build.yml"
 STEP = "      - name: Publish explicitly confirmed NEW immutable release\n"
-CONDITION = "        if: >-\n          (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.publish_release == true) ||\n          (github.event_name == 'push' && github.ref == 'refs/heads/main' &&\n           contains(github.event.head_commit.message, '[release-dynatech-1.1.05]'))"
+CONDITION = "        if: >-\n          (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.publish_release == true) ||\n          (github.event_name == 'push' && github.ref == 'refs/heads/main' &&\n           contains(github.event.head_commit.message, '[release-dynatech-1.1.06]'))"
 
 
 def verify(text: str) -> None:
@@ -33,8 +33,8 @@ def verify(text: str) -> None:
             "Publisher must not allow push/tag/default-branch bypasses")
     for guard in (
         'test "$(git rev-parse HEAD)" = "$GITHUB_SHA"',
-        "test \"$LEGACY_VERSION\" = '1.1.05'",
-        "git log -1 --format=%B | grep -Fq '[release-dynatech-1.1.05]'",
+        "test \"$LEGACY_VERSION\" = '1.1.06'",
+        "git log -1 --format=%B | grep -Fq '[release-dynatech-1.1.06]'",
         'gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" -f "ref=refs/tags/$TAG" -f "sha=$GITHUB_SHA"',
         'cmp "$JAR" "verified-release/$OUTPUT_NAME"',
     ):
@@ -80,7 +80,7 @@ class ImmutableReleasePolicyTest(unittest.TestCase):
         self.mutate(CONDITION, "        if: github.ref_name == github.event.repository.default_branch")
 
     def test_marker_must_be_version_specific(self):
-        self.mutate(CONDITION, CONDITION.replace("[release-dynatech-1.1.05]", "[release]"))
+        self.mutate(CONDITION, CONDITION.replace("[release-dynatech-1.1.06]", "[release]"))
 
     def test_official_bytes_must_match(self):
         self.mutate('cmp "$JAR" "verified-release/$OUTPUT_NAME"', "true")
