@@ -6,6 +6,11 @@ synchronized registration for both wireless machines, and uses real block menus,
 core storage controllers and shutdown/restart persistence.
 It does not contain a replacement wireless transfer implementation.
 
+Before the transfer cases, the probe checks both End Growth Chamber recipes
+against the Enhanced Crafting Table registry. The base recipe must consume no
+End Growth Chambers. The MK2 upgrade must consume two. Every registration of
+each grid must return one chamber of the tier shown in the guide.
+
 ## Inputs and execution
 
 Python 3.11 or newer, `curl`, and a complete JDK are required. The pinned native
